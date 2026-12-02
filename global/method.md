@@ -84,7 +84,7 @@ the relevant one when the task touches its topic.
 - **MUST** Material another project or person reuses (templates, skills, libraries, docs, test
   fixtures) names no other project, client, employer or person, not even as an example or as a
   rule's source: use placeholders. Each project's details stay in its repo and my private notes.
-- Don't touch folders that look like credentials (e.g. "keys", "llaves") unless I ask.
+- Don't touch folders that look like credentials (e.g. "keys", "secrets") unless I ask.
 - Destructive or outward actions (deleting assets, DNS, publishing, pushing) need my explicit OK;
   list exactly what will be affected first.
 - **MUST** No third-party AI gateways or proxies (tools that send the code to other model
