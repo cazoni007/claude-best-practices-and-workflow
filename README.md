@@ -30,9 +30,15 @@ explained) and it loads in every session. A project's own rules always win over 
   samples are small (usually two or three runs per variant): read them as signals, not proof. Each
   playbook lists its sources with the date they were checked, and a monthly check flags old dates
   and dead links.
+- **Who it fits.** It grew from one developer's daily work: web projects, .NET backends and
+  websites for small businesses, across two computers. The method and most playbooks are general,
+  but two playbooks (web project standards, client websites) and many examples lean that way, and
+  the model advice was measured on the current Claude models. If your work looks different, take
+  pieces instead: the plugin-only install below, or copy single skill folders into
+  `~/.claude/skills/`.
 - **Its history.** It was built privately from November 2026 (more than 30 versions) and published
   from a single commit, so personal notes stay out of the history. Releases are tagged from
-  v1.31.0 on.
+  v1.31.1 on.
 
 ## What you need
 

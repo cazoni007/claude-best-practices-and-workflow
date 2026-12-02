@@ -88,7 +88,7 @@ the relevant one when the task touches its topic.
   planned implementation → Haiku medium; design or UX decisions → Opus xhigh; a review someone
   will act on without checking, money or personal data, bugs across layers → Opus xhigh;
   critical, hard-to-undo design → Opus xhigh. Never Opus medium for judgment work; Sonnet
-  isn't a safe middle tier (it handed over failing checks).
+  as a middle tier handed over failing checks in one test (2 of 3 runs).
 - **Pre-flight check.** Before work that will take many steps, compare the model and effort
   (`node -p process.env.CLAUDE_EFFORT`, alone in its call) with that fit and, on a clear
   mismatch, ask me once (switch and re-send, continue, save and start a fresh chat, or stop);

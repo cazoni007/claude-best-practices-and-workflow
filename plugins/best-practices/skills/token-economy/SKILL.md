@@ -45,8 +45,9 @@ grading. A setting counts as fit only if it passed 3/3. Results and limits:
 - **xhigh costs 1.4–1.9× high** and takes up to twice as long. On the same tasks it verified
   more consistently (built or measured 3/3 vs 1–2/3) and made no overstated claim. Worth it when
   a wrong report would be acted on; not for finding textbook issues, where every tier tied.
-- **Sonnet isn't a safe middle tier here**: it was the only model to hand over with failing
-  checks. If you use it, end with the `checker`.
+- **Sonnet wasn't a safe middle tier in these tasks**: it was the only model to hand over with
+  failing checks (T2, Prettier failing in 2 of 3 runs), one task, so a signal rather than a rule.
+  If you use it, end with the `checker`.
 - These are well-defined tasks in small and medium repos. Ambiguous work and huge codebases
   may favor the strong model; in a long context Haiku was the first to slip (T11). When in
   doubt on anything hard to undo, stay on Opus high or above. **A cheap answer that needs a
