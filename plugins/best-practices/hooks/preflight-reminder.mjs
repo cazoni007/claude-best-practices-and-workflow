@@ -210,6 +210,10 @@ function readInput() {
   return JSON.parse(readFileSync(0, 'utf8'));
 }
 
+// Turned off by the user: `"env": { "BEST_PRACTICES_REMINDER": "off" }` in ~/.claude/settings.json
+// (settings env reaches hooks). Then nothing is added to their messages.
+if (process.env.BEST_PRACTICES_REMINDER === 'off') process.exit(0);
+
 const lines = [...NOTE];
 try {
   const text = readFileSync(readInput().transcript_path, 'utf8');

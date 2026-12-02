@@ -4,15 +4,14 @@
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 target="$HOME/.claude/CLAUDE.md"
-# Matched by prefix, so markers written by earlier versions of the kit still count as the kit's
+# The kit's part of CLAUDE.md sits between these two lines; the rest of the file is the user's and
+# is kept. Older versions owned the whole file under a "Managed by" first line (matched by prefix).
+begin="<!-- BEGIN claude-best-practices-and-workflow: written by the kit's installer from your profile and global/method.md; edit those, then run the installer again. Your own lines go outside this block and are kept. -->"
+begin_prefix='<!-- BEGIN claude-best-practices-and-workflow'
+end='<!-- END claude-best-practices-and-workflow -->'
 managed='<!-- Managed by claude-best'
-marker='<!-- Managed by claude-best-practices-and-workflow: edit your profile (profile.md in your hub) or global/method.md in the kit, then run install/install.sh -->'
 
 mkdir -p "$HOME/.claude"
-if [ -f "$target" ] && ! grep -qF "$managed" "$target"; then
-  cp "$target" "$target.bak-$(date +%Y%m%d-%H%M%S)"
-  echo "Existing CLAUDE.md backed up"
-fi
 # The profile is personal and lives in the user's private hub: <hub>/profile.md, with the hub's
 # path in ~/.claude/context-hub.json. global/profile.md (git-ignored) is the fallback for a
 # computer without a hub. Without either, only the method is installed.
@@ -26,11 +25,35 @@ if [ -n "$hub_path" ] && [ -f "$hub_path/profile.md" ]; then
 elif [ -f "$repo/global/profile.md" ]; then
   profile="$repo/global/profile.md"
 fi
+block="$(mktemp)"
 {
-  printf '%s\n\n' "$marker"
+  printf '%s\n\n' "$begin"
   if [ -n "$profile" ]; then cat "$profile"; echo; fi
   cat "$repo/global/method.md"
-} > "$target"
+  printf '\n%s\n' "$end"
+} | tr -d '\r' > "$block" # plain line ends, so a second run writes the same file (Git Bash's awk drops \r)
+if [ ! -f "$target" ] || grep -qF "$managed" "$target"; then
+  # No file yet, or the whole file was written by an older version of the kit
+  cp "$block" "$target"
+elif grep -qF "$begin_prefix" "$target"; then
+  if ! grep -qF "$end" "$target"; then
+    rm -f "$block"
+    echo "$target has the kit's BEGIN line but no END line: fix or remove that block, then run this again." >&2
+    exit 1
+  fi
+  awk -v blockfile="$block" -v b="$begin_prefix" -v e="$end" '
+    !done && index($0, b) == 1 { while ((getline line < blockfile) > 0) print line; inside = 1; next }
+    inside { if (index($0, e) == 1) { inside = 0; done = 1 } next }
+    { print }
+  ' "$target" > "$target.tmp" && mv "$target.tmp" "$target"
+else
+  # A CLAUDE.md of the user's own: backed up once, then kept below the kit's block
+  backup="$target.bak-$(date +%Y%m%d-%H%M%S)"
+  cp "$target" "$backup"
+  echo "Existing CLAUDE.md backed up to $backup; its lines are kept below the kit's block"
+  { cat "$block"; echo; cat "$backup"; } > "$target"
+fi
+rm -f "$block"
 echo "Global instructions -> $target"
 if [ -n "$profile" ]; then echo "  profile: $profile"; else echo "  no profile found: type /best-practices:setup in Claude Code (a short interview writes it), then run this again"; fi
 

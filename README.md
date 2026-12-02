@@ -17,10 +17,13 @@ explained) and it loads in every session. A project's own rules always win over 
   5,500, the method and profile about 4,100), plus about 300 tokens added to each message you send
   (about 580 once a chat gets long, when it also states the chat's size). Prompt caching makes the
   repeated parts cheaper, but they still take up context.
-- **What it decides for you.** The installer owns `~/.claude/CLAUDE.md` (a `CLAUDE.md` it didn't
-  write is backed up once): put your own always-on lines in your profile, not in that file, or the
-  next install overwrites them. Claude commits and pushes your private notes repo (the hub) on its
-  own, and asks before any other push or anything that leaves your computer.
+- **What it decides for you, and how to change it.** The installer keeps its part of
+  `~/.claude/CLAUDE.md` between two marked lines and leaves the rest of the file as you wrote it.
+  If you keep your notes in a private hub, `/best-practices:setup` asks whether Claude may commit
+  and push them on its own; every other commit, push or anything that leaves your computer waits
+  for your OK. The note added to each message can be turned off with
+  `"env": { "BEST_PRACTICES_REMINDER": "off" }` in `~/.claude/settings.json` (the pre-flight check
+  and the chat-size line go with it).
 - **The evidence behind it.** The rules on models and effort, the agents, the always-on reminders
   and several method lines were tested with real runs, with and without the rule, written up in
   [measurements](plugins/best-practices/skills/token-economy/references/measurements.md). The
@@ -29,7 +32,7 @@ explained) and it loads in every session. A project's own rules always win over 
   and dead links.
 - **Its history.** It was built privately from November 2026 (more than 30 versions) and published
   from a single commit, so personal notes stay out of the history. Releases are tagged from
-  v1.30.5 on.
+  v1.31.0 on.
 
 ## What you need
 
@@ -74,9 +77,10 @@ Restart Claude Code (or open a new session) afterwards.
 Everything goes in `~/.claude` in your user folder, so it applies to every project on the
 computer (each playbook still loads only when its topic comes up):
 
-- **`~/.claude/CLAUDE.md`** is written as your profile plus `global/method.md`, with a first line
-  saying the kit manages it. A `CLAUDE.md` the kit didn't write is first backed up, once, as
-  `CLAUDE.md.bak-<date-time>`.
+- **`~/.claude/CLAUDE.md`** gets your profile plus `global/method.md` in a block between a
+  `BEGIN claude-best-practices-and-workflow` and an `END` line, rewritten on every install; the
+  rest of the file stays as you wrote it. A `CLAUDE.md` of your own is also backed up the first
+  time, as `CLAUDE.md.bak-<date-time>`.
 - **The plugin:** this folder is registered as the `cazoni007-kit` marketplace and the
   `best-practices` plugin (skills, agents, hooks) is installed from it.
 - **`~/.claude/settings.json`**, only with Node.js: the status line points at
@@ -183,8 +187,9 @@ claude plugin marketplace remove cazoni007-kit
 ```
 
 Then, by hand:
-- **`~/.claude/CLAUDE.md`**: delete it, or put back your earlier one from
-  `CLAUDE.md.bak-<date-time>` if the installer made that backup.
+- **`~/.claude/CLAUDE.md`**: delete the block from its `BEGIN claude-best-practices-and-workflow`
+  line to its `END` line (your own lines around it stay), or delete the file if nothing else is
+  in it.
 - **`~/.claude/settings.json`**: remove `statusLine` if it points at `statusline/statusline.mjs`,
   and the two entries `Bash(node -p process.env.CLAUDE_EFFORT)` and
   `PowerShell(node -p process.env.CLAUDE_EFFORT)` under `permissions.allow`.

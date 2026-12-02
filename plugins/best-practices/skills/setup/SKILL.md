@@ -39,7 +39,9 @@ points to a hub that exists on disk.
   - **a private hub** (a private GitHub repo, one folder per project): the profile and each
     project's notes travel to every computer and keep their history. Recommend it when they use
     more than one computer or `gh` is installed. Set it up with `project-context`'s "First
-    time" steps 1 to 3; this skill does step 4.
+    time" steps 1 to 3; this skill does step 4. Then ask whether Claude may commit and push the
+    hub's updates on its own (only their private notes; otherwise Claude hands them each commit,
+    and notes they don't commit stay on one computer): the profile's "Hub updates" line.
   - **this computer only**: nothing to set up; the profile stays in `<kit>/global/profile.md`,
     which git ignores. It can move to a hub later.
 
@@ -94,12 +96,13 @@ Rounds, in this order:
 
 1. Draft it from the template: its heading and first paragraph (for a profile on this computer
    only, say it lives in the kit's git-ignored `global/profile.md` instead of the hub), one line
-   per answer, no HTML comment, nothing for skipped questions. Write the hub line only when
-   there is a hub. Keep it short: every line loads in every session.
+   per answer, no HTML comment, nothing for skipped questions. Write the hub lines (the hub and
+   "Hub updates") only when there is a hub. Keep it short: every line loads in every session.
 2. Show the whole draft and ask for an OK or changes.
 3. Save it:
    - **Hub:** `<hub>/profile.md`, then commit and push the hub with the trailers in
-     `project-context` ("Keeping it in sync").
+     `project-context` ("Keeping it in sync"): this first commit is part of the setup they
+     asked for, whatever their "Hub updates" answer.
    - **This computer only:** first check `git -C <kit> check-ignore -q global/profile.md`
      succeeds (**MUST**: personal data never goes into the kit's repo); then write
      `<kit>/global/profile.md`.

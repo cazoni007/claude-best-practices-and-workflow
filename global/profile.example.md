@@ -17,6 +17,7 @@ reads it from there. The method below is meant to work for anyone.
   standing request: don't wait for me to ask each time.
 - Context hub: private repo `<user>/<hub-repo>` (`git@github.com:<user>/<hub-repo>.git`), one
   folder per project; cloned at `<path>` on <this computer>.
+- Hub updates: commit and push them yourself: **yes** | **no**.
 
 ## Git identities
 

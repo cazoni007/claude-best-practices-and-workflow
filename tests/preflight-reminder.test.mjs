@@ -240,3 +240,12 @@ test('hooks.json runs it on UserPromptSubmit from the plugin root', () => {
     ),
   );
 });
+
+test('BEST_PRACTICES_REMINDER=off adds nothing to the message; other values keep the note', () => {
+  const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
+  const off = spawnSync('node', [hook], { input, encoding: 'utf8', env: { ...process.env, BEST_PRACTICES_REMINDER: 'off' } });
+  assert.equal(off.status, 0);
+  assert.equal(off.stdout, '');
+  const on = spawnSync('node', [hook], { input, encoding: 'utf8', env: { ...process.env, BEST_PRACTICES_REMINDER: 'on' } });
+  assert.match(on.stdout, /^Pre-flight/);
+});

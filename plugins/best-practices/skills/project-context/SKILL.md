@@ -81,9 +81,10 @@ local and say what's missing.
 
 **Keeping it in sync.**
 - Before reading a project's folder: `git -C <hub> pull --ff-only`.
-- After updating it: commit and push the hub yourself (the method's exception: the hub is the
-  user's private notes), and say it in one line, in the user's language: "Updated
-  `my-landing/context.md` (open items) and pushed the hub."
+- After updating it: if the profile's "Hub updates" line says yes, commit and push the hub
+  yourself and say it in one line, in the user's language: "Updated `my-landing/context.md`
+  (open items) and pushed the hub." Otherwise (no, or no line) hand the user the commit message,
+  as for any repo.
 - **Every hub commit says who wrote it**: end the message with
   `Co-Authored-By: Claude <model> <noreply@anthropic.com>` and `Effort: <level>` (the model from
   your system prompt, the effort from `node -p process.env.CLAUDE_EFFORT`; leave a line out when

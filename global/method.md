@@ -41,7 +41,7 @@ the relevant one when the task touches its topic.
 
 - **Never run `git commit` or `git push` unless I ask.** At the end of a block of work, summarize
   the changes and hand me a ready commit message; I review and commit myself.
-- The one exception is my context hub (my private notes): commit and push its updates yourself,
+- My context hub (my private notes), if my profile allows: commit and push its updates yourself,
   with the model and effort trailers (`project-context`), and tell me in one line.
 - **SHOULD** Messages: English, Conventional Commits (`feat:`, `fix:`, `test:`, `chore:`, `docs:`,
   `refactor:`), a short subject plus bullet points.

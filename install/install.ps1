@@ -1,6 +1,6 @@
 # Installs (or updates) the kit on this computer. Safe to run again after every `git pull`.
-#   1. Writes ~/.claude/CLAUDE.md = your profile (profile.md in your hub, if found) + global/method.md
-#      (backs up a CLAUDE.md the kit didn't write, once)
+#   1. Writes your profile (profile.md in your hub, if found) + global/method.md into a marked block
+#      of ~/.claude/CLAUDE.md, keeping the rest of the file (backs up a CLAUDE.md of your own, once)
 #   2. Registers this folder as a Claude Code marketplace and installs/updates the plugin
 #   3. If Node.js is installed: sets the status line (model, effort, context, plan limits) unless
 #      you have your own, and allows the method's effort read (two exact commands)
@@ -26,20 +26,34 @@ function Find-Profile {
 }
 $profilePath = Find-Profile
 $sources = @($profilePath, (Join-Path $repo 'global\method.md')) | Where-Object { $_ }
-# Matched by prefix, so markers written by earlier versions of the kit still count as the kit's
+# The kit's part of CLAUDE.md sits between these two lines; the rest of the file is the user's and
+# is kept. Older versions owned the whole file under a "Managed by" first line (matched by prefix).
+$begin = '<!-- BEGIN claude-best-practices-and-workflow: written by the kit''s installer from your profile and global/method.md; edit those, then run the installer again. Your own lines go outside this block and are kept. -->'
+$beginPrefix = '<!-- BEGIN claude-best-practices-and-workflow'
+$end = '<!-- END claude-best-practices-and-workflow -->'
 $managed = '<!-- Managed by claude-best'
-$marker = '<!-- Managed by claude-best-practices-and-workflow: edit your profile (profile.md in your hub) or global/method.md in the kit, then run install\install.ps1 -->'
 
 New-Item -ItemType Directory -Force $claudeDir | Out-Null
 
 # 1) Global instructions
-if ((Test-Path $target) -and -not (Select-String -Path $target -SimpleMatch $managed -Quiet)) {
+$parts = $sources | ForEach-Object { Get-Content $_ -Raw -Encoding utf8 }
+$block = "$begin`n`n" + ($parts -join "`n").TrimEnd() + "`n`n$end"
+$existing = if (Test-Path $target) { [System.IO.File]::ReadAllText($target) } else { $null }
+if ($null -eq $existing -or $existing.Contains($managed)) {
+  # No file yet, or the whole file was written by an older version of the kit
+  $content = "$block`n"
+} elseif ($existing.Contains($beginPrefix)) {
+  $start = $existing.IndexOf($beginPrefix)
+  $stop = $existing.IndexOf($end, $start)
+  if ($stop -lt 0) { throw "$target has the kit's BEGIN line but no END line: fix or remove that block, then run this again." }
+  $content = $existing.Substring(0, $start) + $block + $existing.Substring($stop + $end.Length)
+} else {
+  # A CLAUDE.md of the user's own: backed up once, then kept below the kit's block
   $backup = "$target.bak-$(Get-Date -Format yyyyMMdd-HHmmss)"
   Copy-Item $target $backup
-  Write-Host "Existing CLAUDE.md backed up to $backup"
+  Write-Host "Existing CLAUDE.md backed up to $backup; its lines are kept below the kit's block"
+  $content = "$block`n`n" + $existing
 }
-$parts = $sources | ForEach-Object { Get-Content $_ -Raw -Encoding utf8 }
-$content = "$marker`n`n" + ($parts -join "`n")
 [System.IO.File]::WriteAllText($target, $content, (New-Object System.Text.UTF8Encoding $false))
 Write-Host "Global instructions -> $target"
 if ($profilePath) { Write-Host "  profile: $profilePath" } else { Write-Host '  no profile found: type /best-practices:setup in Claude Code (a short interview writes it), then run this again' }
