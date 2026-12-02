@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -63,10 +63,17 @@ function replyCopy(entry, total) {
   };
 }
 
+// The hook prints only when the models marker is in the home's CLAUDE.md (phase 6a), so the runs
+// get a temp home with that marker: this computer's real CLAUDE.md doesn't decide the test.
+const modelsHome = mkdtempSync(join(tmpdir(), 'transcript-home-'));
+mkdirSync(join(modelsHome, '.claude'));
+writeFileSync(join(modelsHome, '.claude', 'CLAUDE.md'), '<!-- best-practices module: models -->\n');
+
 function runHook(entries) {
   const file = join(mkdtempSync(join(tmpdir(), 'transcript-format-')), 't.jsonl');
   writeFileSync(file, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
-  const result = spawnSync('node', [hook], { input: JSON.stringify({ transcript_path: file }), encoding: 'utf8' });
+  const env = { ...process.env, HOME: modelsHome, USERPROFILE: modelsHome };
+  const result = spawnSync('node', [hook], { input: JSON.stringify({ transcript_path: file }), encoding: 'utf8', env });
   return result.stdout;
 }
 

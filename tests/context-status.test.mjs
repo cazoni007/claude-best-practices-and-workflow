@@ -15,6 +15,8 @@ const hook = join(
   '..',
   'plugins/best-practices/hooks/context-status.mjs',
 );
+// The model-shortcut line is printed only when the home's CLAUDE.md has the models marker (phase 6a)
+const MODELS_MARKER = '<!-- best-practices module: models -->';
 let root;
 let home;
 
@@ -45,6 +47,7 @@ before(() => {
   home = join(root, 'home');
   const hub = join(root, 'hub');
   write(join(home, '.claude', 'context-hub.json'), JSON.stringify({ path: hub }));
+  write(join(home, '.claude', 'CLAUDE.md'), `${MODELS_MARKER}\n# Models and effort\n`);
 
   // Decoys: listed before my-landing/ alphabetically, so a loose match would pick them first
   write(
@@ -203,8 +206,19 @@ test('without the shortcut mods, Claude is told to name /model and /effort', () 
   );
 });
 
+test('a home without the models marker gets no shortcut line, and the other lines stay', () => {
+  const plainHome = join(root, 'plain-home');
+  write(join(plainHome, '.claude', 'context-hub.json'), JSON.stringify({ path: join(root, 'hub') }));
+  write(join(plainHome, '.claude', 'CLAUDE.md'), '# My rules\n- always use tabs\n');
+  const { out } = run({ cwd: join(root, 'my-landing') }, plainHome);
+  assert.doesNotMatch(out, /model shortcuts/);
+  assert.match(out, /- repo: /);
+  assert.match(out, /- hub .*: my-landing\/ \(same folder name\)/);
+});
+
 test('only the installed shortcut is offered', () => {
   const modHome = join(root, 'mod-home');
+  write(join(modHome, '.claude', 'CLAUDE.md'), `${MODELS_MARKER}\n`);
   write(
     join(modHome, '.claude', 'settings.json'),
     JSON.stringify({ enabledPlugins: { 'use-haiku@better-claude': true } }),
@@ -215,6 +229,7 @@ test('only the installed shortcut is offered', () => {
 
 test('a project that disables a mod overrides the user settings', () => {
   const modHome = join(root, 'mod-home-2');
+  write(join(modHome, '.claude', 'CLAUDE.md'), `${MODELS_MARKER}\n`);
   write(
     join(modHome, '.claude', 'settings.json'),
     JSON.stringify({

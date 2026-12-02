@@ -125,6 +125,17 @@ function lastWriter(hubPath, folder) {
   );
 }
 
+// The models module's marker in the home's CLAUDE.md (phase 6a): the shortcut line serves that
+// module's rules, so plugin-only installs and core-only profiles don't get it. Any read error = absent.
+const MODELS_MARKER = '<!-- best-practices module: models -->';
+function modelsModuleInstalled(home) {
+  try {
+    return readFileSync(join(home, '.claude', 'CLAUDE.md'), 'utf8').includes(MODELS_MARKER);
+  } catch {
+    return false;
+  }
+}
+
 // The optional per-message model shortcuts (midudev's better-claude mods, not part of the kit),
 // so Claude names a switch that works here. Later settings files win, as in Claude Code.
 const SHORTCUTS = [
@@ -255,8 +266,8 @@ function status(input) {
     }
   }
 
-  // 4) Which model-switch shortcuts work on this computer
-  lines.push(shortcuts(home, root));
+  // 4) Which model-switch shortcuts work on this computer (only with the models module)
+  if (modelsModuleInstalled(home)) lines.push(shortcuts(home, root));
 
   // 5) Requests routed outside Anthropic (silent otherwise)
   const route = gateway(process.env.ANTHROPIC_BASE_URL);

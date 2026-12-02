@@ -3,6 +3,8 @@
 //   Code's memory docs: longer CLAUDE.md files "reduce adherence" (target under 200 lines). Its
 //   limit is a ratchet: the size after the last cut. Lower it when the method shrinks; raising it
 //   needs the addition's cost and measured benefit in the same commit.
+// - global/modules/<name>.md are optional parts of that same CLAUDE.md, loaded only when the
+//   profile's "Kit modules" line names them; each has its own ratchet (MODULE_MAX_CHARS).
 // - Each SKILL.md loads whole when its skill triggers: at most 300 lines, detail in references/.
 // Run from the repo root: node --test "tests/*.test.mjs"
 
@@ -29,8 +31,12 @@ import { fileURLToPath } from 'node:url';
 // 5b.3 (2026-11-30): +60, the delegation line names the `implementer` (a 7-file planned change
 // cost 17% less at equal quality; with a profile line asking for all agents unasked, it was
 // called 0/6 on a small change and a design question). 10,735, within the limit.
-const METHOD_MAX_CHARS = 10_750;
-const RATCHET_SLACK = 300; // further under than this: lower METHOD_MAX_CHARS
+// 6a (2026-12-02): the method split into a core (global/method.md, 6,692) and two optional modules
+// loaded by the profile's "Kit modules" line (hub 1,584, models 2,595): text moved, no rule added
+// or cut; the two markers and one heading added, 10,871 in all against 10,749.
+const METHOD_MAX_CHARS = 6_700;
+const MODULE_MAX_CHARS = { hub: 1_600, models: 2_600 };
+const RATCHET_SLACK = 300; // further under than this: lower the limit in tests/sizes.test.mjs
 const SKILL_MAX_LINES = 300;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,6 +53,20 @@ test('global/method.md stays within its ratchet', (t) => {
     t.diagnostic(`global/method.md shrank to ${chars} characters: lower METHOD_MAX_CHARS in tests/sizes.test.mjs`);
   }
 });
+
+for (const [name, max] of Object.entries(MODULE_MAX_CHARS)) {
+  test(`global/modules/${name}.md stays within its ratchet`, (t) => {
+    const chars = read(join(root, 'global/modules', `${name}.md`)).length;
+    assert.ok(
+      chars <= max,
+      `global/modules/${name}.md has ${chars} characters, over its limit of ${max}: cut or move ` +
+        'something first, or state the addition\'s cost and measured benefit and raise the limit in the same commit',
+    );
+    if (chars < max - RATCHET_SLACK) {
+      t.diagnostic(`global/modules/${name}.md shrank to ${chars} characters: lower its limit in MODULE_MAX_CHARS in tests/sizes.test.mjs`);
+    }
+  });
+}
 
 const skillsDir = join(root, 'plugins/best-practices/skills');
 const skills = readdirSync(skillsDir, { withFileTypes: true })

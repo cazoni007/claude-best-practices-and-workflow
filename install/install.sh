@@ -6,7 +6,7 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 target="$HOME/.claude/CLAUDE.md"
 # The kit's part of CLAUDE.md sits between these two lines; the rest of the file is the user's and
 # is kept. Older versions owned the whole file under a "Managed by" first line (matched by prefix).
-begin="<!-- BEGIN claude-best-practices-and-workflow: written by the kit's installer from your profile and global/method.md; edit those, then run the installer again. Your own lines go outside this block and are kept. -->"
+begin="<!-- BEGIN claude-best-practices-and-workflow: written by the kit's installer from your profile and global/ (method.md plus the modules your profile names); edit those, then run the installer again. Your own lines go outside this block and are kept. -->"
 begin_prefix='<!-- BEGIN claude-best-practices-and-workflow'
 end='<!-- END claude-best-practices-and-workflow -->'
 managed='<!-- Managed by claude-best'
@@ -25,11 +25,31 @@ if [ -n "$hub_path" ] && [ -f "$hub_path/profile.md" ]; then
 elif [ -f "$repo/global/profile.md" ]; then
   profile="$repo/global/profile.md"
 fi
+# Optional modules (global/modules/<name>.md). The profile's "Kit modules" line names the ones to
+# load; known names load in the fixed order below, whatever order the profile uses.
+known_modules="hub models"
+names=""
+if [ -n "$profile" ]; then
+  line="$(tr -d '\r' < "$profile" | grep -iE -m 1 '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?Kit modules(\*\*)?[[:space:]]*:' || true)"
+  names="$(printf '%s\n' "$line" | sed -e 's/^[^:]*://' -e 's/(.*//' | tr -d '*`.' | tr ',[:space:]' '\n\n' | tr '[:upper:]' '[:lower:]' | awk 'NF && !seen[$0]++')"
+fi
+selected=" "
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  case " $known_modules " in *" $name "*) selected="$selected$name " ;; esac
+done <<< "$names"
+loaded=""
+for name in $known_modules; do
+  case " $selected " in *" $name "*) loaded="${loaded:+$loaded, }$name" ;; esac
+done
 block="$(mktemp)"
 {
   printf '%s\n\n' "$begin"
   if [ -n "$profile" ]; then cat "$profile"; echo; fi
   cat "$repo/global/method.md"
+  for name in $known_modules; do
+    case " $selected " in *" $name "*) echo; cat "$repo/global/modules/$name.md" ;; esac
+  done
   printf '\n%s\n' "$end"
 } | tr -d '\r' > "$block" # plain line ends, so a second run writes the same file (Git Bash's awk drops \r)
 if [ ! -f "$target" ] || grep -qF "$managed" "$target"; then
@@ -56,6 +76,11 @@ fi
 rm -f "$block"
 echo "Global instructions -> $target"
 if [ -n "$profile" ]; then echo "  profile: $profile"; else echo "  no profile found: type /best-practices:setup in Claude Code (a short interview writes it), then run this again"; fi
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  case " $known_modules " in *" $name "*) ;; *) echo "  unknown module \"$name\" in your profile's Kit modules line: skipped (known: ${known_modules// /, })" ;; esac
+done <<< "$names"
+if [ -n "$loaded" ]; then echo "  modules: $loaded"; else echo '  modules: none (core only; a "Kit modules: hub, models" line in your profile loads them, README "Modules")'; fi
 
 # A VS Code terminal can pass its debugger variable BUN_INSPECT to `claude`, which then failed with
 # EADDRINUSE on that port (seen once, from the extension). This script runs in its own shell.

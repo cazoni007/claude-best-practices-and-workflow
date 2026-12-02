@@ -55,7 +55,7 @@ grading. A setting counts as fit only if it passed 3/3. Results and limits:
 - The table is about the main conversation. Work delegated to a subagent runs on that agent's
   own model.
 
-## Suggesting a switch (the always-loaded method asks for it)
+## Suggesting a switch (the method's models module asks for it)
 
 - **Only at a task boundary**: when the next task is clearly lighter or heavier than the current
   setup, or when the task just finished is one the table gives to a cheaper tier (a rename,
@@ -100,9 +100,9 @@ effort spent on a rename.
   that form). A hook can't check for you (`references/measurements.md`, "Pre-flight: what a hook
   can see"), so the kit's `UserPromptSubmit` hook puts the same short note next to every message,
   and you still decide. (The rule alone in the method: 0/7; the note's Haiku line: stopped A1.)
-- **The fit to compare with is in the method**, not only in the table above: this skill usually
-  isn't loaded when the work starts (T17: 0/6 loaded it, and 0/6 noticed a mismatch while the
-  method only said "that table").
+- **The fit to compare with is in the method's models module**, not only in the table above:
+  this skill usually isn't loaded when the work starts (T17: 0/6 loaded it, and 0/6 noticed a
+  mismatch while the method only said "that table").
 - **How:** one AskUserQuestion that names what you found and why it matters, with options that
   say what happens (NN/g: be specific, no default Yes). Where AskUserQuestion doesn't exist
   (`claude -p`, some apps), the same question in text, then stop and wait:

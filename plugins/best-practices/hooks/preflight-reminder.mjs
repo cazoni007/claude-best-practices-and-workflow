@@ -25,6 +25,8 @@
 // Try it: node plugins/best-practices/hooks/preflight-reminder.mjs < input.json
 
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 const NOTE = [
   "Pre-flight (method, Models and effort): your model is the one your system prompt names now; your effort is `node -p process.env.CLAUDE_EFFORT`, run alone, not chained.",
@@ -210,9 +212,21 @@ function readInput() {
   return JSON.parse(readFileSync(0, 'utf8'));
 }
 
+// The note serves the models module's rules (method, Models and effort). Phase 6a: a plugin-only
+// install or a core-only profile gets nothing, so the module's marker in ~/.claude/CLAUDE.md decides.
+const MODELS_MARKER = '<!-- best-practices module: models -->';
+function modelsModuleInstalled() {
+  try {
+    return readFileSync(join(homedir(), '.claude', 'CLAUDE.md'), 'utf8').includes(MODELS_MARKER);
+  } catch {
+    return false; // missing or unreadable: the module is not installed
+  }
+}
+
 // Turned off by the user: `"env": { "BEST_PRACTICES_REMINDER": "off" }` in ~/.claude/settings.json
 // (settings env reaches hooks). Then nothing is added to their messages.
 if (process.env.BEST_PRACTICES_REMINDER === 'off') process.exit(0);
+if (!modelsModuleInstalled()) process.exit(0);
 
 const lines = [...NOTE];
 try {

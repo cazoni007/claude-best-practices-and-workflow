@@ -1,6 +1,7 @@
 # Installs (or updates) the kit on this computer. Safe to run again after every `git pull`.
-#   1. Writes your profile (profile.md in your hub, if found) + global/method.md into a marked block
-#      of ~/.claude/CLAUDE.md, keeping the rest of the file (backs up a CLAUDE.md of your own, once)
+#   1. Writes your profile (profile.md in your hub, if found) + global/method.md + the optional modules
+#      your profile's "Kit modules" line names (global/modules/) into a marked block of
+#      ~/.claude/CLAUDE.md, keeping the rest of the file (backs up a CLAUDE.md of your own, once)
 #   2. Registers this folder as a Claude Code marketplace and installs/updates the plugin
 #   3. If Node.js is installed: sets the status line (model, effort, context, plan limits) unless
 #      you have your own, and allows the method's effort read (two exact commands)
@@ -24,11 +25,31 @@ function Find-Profile {
   if (Test-Path $local) { return $local }
   return $null
 }
+# Optional modules (global/modules/<name>.md). The profile's "Kit modules" line names the ones to
+# load; known names load in the fixed order below, whatever order the profile uses.
+$knownModules = @('hub', 'models')
+function Find-KitModules($profilePath) {
+  $names = @()
+  if ($profilePath) {
+    $line = Get-Content $profilePath -Encoding utf8 | Where-Object { $_ -match '^\s*([-*]\s+)?(\*\*)?Kit modules(\*\*)?\s*:' } | Select-Object -First 1
+    if ($line) {
+      $text = $line -replace '^[^:]*:', ''
+      $text = $text -replace '\(.*$', ''
+      $text = $text -replace '[*`.]', ''
+      $names = @($text -split '[,\s]+' | ForEach-Object { $_.ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
+    }
+  }
+  $selected = @($knownModules | Where-Object { $names -contains $_ })
+  $unknown = @($names | Where-Object { $knownModules -notcontains $_ })
+  return @{ Selected = $selected; Unknown = $unknown }
+}
 $profilePath = Find-Profile
-$sources = @($profilePath, (Join-Path $repo 'global\method.md')) | Where-Object { $_ }
+$modules = Find-KitModules $profilePath
+$moduleFiles = @($modules.Selected | ForEach-Object { Join-Path $repo ('global\modules\' + $_ + '.md') })
+$sources = @($profilePath, (Join-Path $repo 'global\method.md')) + $moduleFiles | Where-Object { $_ }
 # The kit's part of CLAUDE.md sits between these two lines; the rest of the file is the user's and
 # is kept. Older versions owned the whole file under a "Managed by" first line (matched by prefix).
-$begin = '<!-- BEGIN claude-best-practices-and-workflow: written by the kit''s installer from your profile and global/method.md; edit those, then run the installer again. Your own lines go outside this block and are kept. -->'
+$begin = '<!-- BEGIN claude-best-practices-and-workflow: written by the kit''s installer from your profile and global/ (method.md plus the modules your profile names); edit those, then run the installer again. Your own lines go outside this block and are kept. -->'
 $beginPrefix = '<!-- BEGIN claude-best-practices-and-workflow'
 $end = '<!-- END claude-best-practices-and-workflow -->'
 $managed = '<!-- Managed by claude-best'
@@ -57,6 +78,8 @@ if ($null -eq $existing -or $existing.Contains($managed)) {
 [System.IO.File]::WriteAllText($target, $content, (New-Object System.Text.UTF8Encoding $false))
 Write-Host "Global instructions -> $target"
 if ($profilePath) { Write-Host "  profile: $profilePath" } else { Write-Host '  no profile found: type /best-practices:setup in Claude Code (a short interview writes it), then run this again' }
+foreach ($name in $modules.Unknown) { Write-Host ('  unknown module "' + $name + '" in your profile''s Kit modules line: skipped (known: ' + ($knownModules -join ', ') + ')') }
+if ($modules.Selected.Count) { Write-Host ('  modules: ' + ($modules.Selected -join ', ')) } else { Write-Host '  modules: none (core only; a "Kit modules: hub, models" line in your profile loads them, README "Modules")' }
 
 # 2) Marketplace + plugin
 # A VS Code terminal can pass its debugger variable BUN_INSPECT to `claude`, which then failed with

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-time setup of the kit for a new person - a short interview (reply language, name, role and experience, how they like explanations, who their clients are, region, git identity, model report, the kit's agents, where to keep their private notes) that writes their personal profile in their private context hub or locally, then tells them to run the installer so it loads in every session. Also reviews or updates an existing profile. Typed by the user as /best-practices:setup after installing the kit.
+description: First-time setup of the kit for a new person - a short interview (reply language, name, role and experience, how they like explanations, who their clients are, region, git identity, the method's optional modules, model report, the kit's agents, where to keep their private notes) that writes their personal profile in their private context hub or locally, then tells them to run the installer so it loads in every session. Also reviews or updates an existing profile. Typed by the user as /best-practices:setup after installing the kit.
 disable-model-invocation: true
 ---
 
@@ -22,6 +22,7 @@ their language from the first answer on; until you know it, keep messages short 
    (`{"repo": "owner/name", "path": "..."}`): look for `<hub>/profile.md`, then for
    `<kit>/global/profile.md`. If one exists, show it and ask whether to review it or keep it as
    it is. Change only what they ask; show the change before saving. Never overwrite it whole.
+   A profile without a `Kit modules:` line loads only the method's core: offer round 7.
 3. **The template.** Read `<kit>/global/profile.example.md`: the profile keeps its sections and
    their order.
 4. **What you can read instead of asking:** `git config --global user.name` and `user.email`
@@ -71,9 +72,26 @@ Rounds, in this order:
    the law and the date, or leave "not checked yet".
 6. **Git identity**: confirm the one read from `git config`, and ask whether they also have a
    work account on any computer.
-7. **Model report**: one line at the end of each task saying which model and effort did the
-   work, useful while learning which model fits each task. On or off.
-8. **The kit's agents**: name each one in plain words (the `best-practices:` ones in your agent
+7. **Kit modules**: the method's core (project rules, changing code, language, commits, how to
+   decide, privacy) always loads. Two optional parts add to it; explain each in plain words, with
+   what it does and what it costs in every session, and let them pick either, both or none
+   (`AskUserQuestion`, multiple choice):
+   - **hub**, offered only when they chose a hub, and recommended then: Claude keeps each
+     project's notes there (state, open items, what was found along the way), saves them before
+     they switch chat or computer, and a new chat continues from them. About 500 tokens.
+   - **models**: before long work Claude checks that the model and effort fit the task and asks
+     when they don't; at task boundaries it suggests a cheaper or a stronger setup, hands
+     searches, long reads and long checks to the kit's cheaper agents, and says when a long chat
+     is worth clearing. About 900 tokens, plus a short note next to each message (about 300
+     tokens; about 580 once the chat is long). Honestly: the check works only with that note
+     (the rule alone was followed 0/7 times; with the note Claude stopped before judgment work on
+     a setup too weak for it in every measured run, measurements "Pre-flight").
+   The answer is the profile's `Kit modules:` line (`Kit modules: hub, models`); none means no
+   line, the core only. They can add a module later by editing that line and running the
+   installer again.
+8. **Model report**, only when they chose models: one line at the end of each task saying which
+   model and effort did the work, useful while learning which model fits each task. On or off.
+9. **The kit's agents**: name each one in plain words (the `best-practices:` ones in your agent
    list, e.g. "finds existing code to reuse", "reads long documents and answers with quotes"):
    each works apart on a cheaper model, so long output doesn't fill the chat. Say they can ask
    for any of them by name ("use the reader for these PDFs"), which worked every time in the
@@ -89,7 +107,7 @@ Rounds, in this order:
    with it Claude did so 2 of 4 times, without it never (`token-economy`, measurements "5b.2").
    Yes or no. The line never names the `implementer`: in tests it didn't make Claude use it on
    its own (measurements "5b.3"), and cases nobody tested are safer by name.
-9. **Optional**: a computer with special rules (e.g. "my work laptop is monitored: ask before
+10. **Optional**: a computer with special rules (e.g. "my work laptop is monitored: ask before
    network checks against client domains").
 
 ## Write it
@@ -97,7 +115,9 @@ Rounds, in this order:
 1. Draft it from the template: its heading and first paragraph (for a profile on this computer
    only, say it lives in the kit's git-ignored `global/profile.md` instead of the hub), one line
    per answer, no HTML comment, nothing for skipped questions. Write the hub lines (the hub and
-   "Hub updates") only when there is a hub. Keep it short: every line loads in every session.
+   "Hub updates") only when there is a hub, the `Kit modules:` line only when they chose a
+   module, and the model report only with models. Keep it short: every line loads in every
+   session.
 2. Show the whole draft and ask for an OK or changes.
 3. Save it:
    - **Hub:** `<hub>/profile.md`, then commit and push the hub with the trailers in
@@ -107,7 +127,7 @@ Rounds, in this order:
      succeeds (**MUST**: personal data never goes into the kit's repo); then write
      `<kit>/global/profile.md`.
 4. Tell them to run the installer so the profile loads, with the full path in double quotes and
-   forward slashes, then restart Claude Code:
+   forward slashes, then restart Claude Code (its output names the modules it loaded):
    - Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File "<kit>/install/install.ps1"`.
      Say in plain words why: Windows may block scripts by default, and this lifts that for this
      one run only, changing nothing else; a policy their organization sets still wins (then

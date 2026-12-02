@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -15,8 +15,23 @@ import { fileURLToPath } from 'node:url';
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins/best-practices/hooks');
 const hook = join(hooks, 'preflight-reminder.mjs');
 
-function run(input) {
-  const result = spawnSync('node', [hook], { input, encoding: 'utf8' });
+// The hook prints the note only when the models module's marker is in the home's CLAUDE.md
+// (phase 6a). Every run gets a temp home (HOME and USERPROFILE) with its own CLAUDE.md, so this
+// machine's real file never counts.
+const MODELS_MARKER = '<!-- best-practices module: models -->';
+function makeHome(claudeMd) {
+  const home = mkdtempSync(join(tmpdir(), 'preflight-home-'));
+  if (claudeMd !== undefined) {
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'CLAUDE.md'), claudeMd);
+  }
+  return home;
+}
+const modelsHome = makeHome(`${MODELS_MARKER}\n# Models and effort\n`);
+
+function run(input, homeDir = modelsHome, extraEnv = {}) {
+  const env = { ...process.env, HOME: homeDir, USERPROFILE: homeDir, ...extraEnv };
+  const result = spawnSync('node', [hook], { input, encoding: 'utf8', env });
   return { code: result.status, out: result.stdout };
 }
 
@@ -243,9 +258,32 @@ test('hooks.json runs it on UserPromptSubmit from the plugin root', () => {
 
 test('BEST_PRACTICES_REMINDER=off adds nothing to the message; other values keep the note', () => {
   const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
-  const off = spawnSync('node', [hook], { input, encoding: 'utf8', env: { ...process.env, BEST_PRACTICES_REMINDER: 'off' } });
-  assert.equal(off.status, 0);
-  assert.equal(off.stdout, '');
-  const on = spawnSync('node', [hook], { input, encoding: 'utf8', env: { ...process.env, BEST_PRACTICES_REMINDER: 'on' } });
-  assert.match(on.stdout, /^Pre-flight/);
+  const off = run(input, modelsHome, { BEST_PRACTICES_REMINDER: 'off' });
+  assert.equal(off.code, 0);
+  assert.equal(off.out, '');
+  const on = run(input, modelsHome, { BEST_PRACTICES_REMINDER: 'on' });
+  assert.match(on.out, /^Pre-flight/);
+});
+
+// Phase 6a: the note serves the models module. Without its marker (a core-only profile, or a
+// plugin-only install) the hook prints nothing.
+test('without the models marker in CLAUDE.md the hook adds nothing', () => {
+  const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
+  const plain = run(input, makeHome('# My rules\n- always use tabs\n'));
+  assert.equal(plain.code, 0);
+  assert.equal(plain.out, '');
+});
+
+test('with no CLAUDE.md at all the hook adds nothing', () => {
+  const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
+  const none = run(input, makeHome());
+  assert.equal(none.code, 0);
+  assert.equal(none.out, '');
+});
+
+test('the off setting adds nothing even with the models marker present', () => {
+  const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
+  const off = run(input, modelsHome, { BEST_PRACTICES_REMINDER: 'off' });
+  assert.equal(off.code, 0);
+  assert.equal(off.out, '');
 });

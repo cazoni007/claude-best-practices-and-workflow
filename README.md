@@ -12,18 +12,20 @@ explained) and it loads in every session. A project's own rules always win over 
 
 ## Before you install
 
-- **What it costs.** Measured on 2026-12-01 (first call on Haiku, two runs each, with and without
-  the kit): about 9,600 tokens at the start of every session with a short profile (the plugin about
-  5,500, the method and profile about 4,100), plus about 300 tokens added to each message you send
-  (about 580 once a chat gets long, when it also states the chat's size). Prompt caching makes the
-  repeated parts cheaper, but they still take up context.
+- **What it costs.** Measured on 2026-12-01 and 02 (first call on Haiku, two runs each, with and
+  without the kit): about 7,900 tokens at the start of every session with the method's core and a
+  short profile (the plugin about 5,500, the core and profile about 2,400). The two optional
+  [modules](#modules) add about 1,400 (hub about 500, models about 900), and models also adds
+  about 300 tokens to each message you send (about 580 once a chat gets long, when it also states
+  the chat's size): about 9,600 in all with both. Prompt caching makes the repeated parts cheaper,
+  but they still take up context.
 - **What it decides for you, and how to change it.** The installer keeps its part of
   `~/.claude/CLAUDE.md` between two marked lines and leaves the rest of the file as you wrote it.
   If you keep your notes in a private hub, `/best-practices:setup` asks whether Claude may commit
   and push them on its own; every other commit, push or anything that leaves your computer waits
-  for your OK. The note added to each message can be turned off with
-  `"env": { "BEST_PRACTICES_REMINDER": "off" }` in `~/.claude/settings.json` (the pre-flight check
-  and the chat-size line go with it).
+  for your OK. The note added to each message comes only with the models module; leave the module
+  out, or turn the note off with `"env": { "BEST_PRACTICES_REMINDER": "off" }` in
+  `~/.claude/settings.json` (the pre-flight check and the chat-size line go with it).
 - **The evidence behind it.** The rules on models and effort, the agents, the always-on reminders
   and several method lines were tested with real runs, with and without the rule, written up in
   [measurements](plugins/best-practices/skills/token-economy/references/measurements.md). The
@@ -33,9 +35,9 @@ explained) and it loads in every session. A project's own rules always win over 
 - **Who it fits.** It grew from one developer's daily work: web projects, .NET backends and
   websites for small businesses, across two computers. The method and most playbooks are general,
   but two playbooks (web project standards, client websites) and many examples lean that way, and
-  the model advice was measured on the current Claude models. If your work looks different, take
-  pieces instead: the plugin-only install below, or copy single skill folders into
-  `~/.claude/skills/`.
+  the model advice was measured on the current Claude models. If your work looks different, keep
+  the default core-only install, or take pieces instead: the plugin-only install below, or copy
+  single skill folders into `~/.claude/skills/`.
 - **Its history.** It was built privately from November 2026 (more than 30 versions) and published
   from a single commit, so personal notes stay out of the history. Releases are tagged from
   v1.31.1 on.
@@ -83,7 +85,8 @@ Restart Claude Code (or open a new session) afterwards.
 Everything goes in `~/.claude` in your user folder, so it applies to every project on the
 computer (each playbook still loads only when its topic comes up):
 
-- **`~/.claude/CLAUDE.md`** gets your profile plus `global/method.md` in a block between a
+- **`~/.claude/CLAUDE.md`** gets your profile plus `global/method.md` and the
+  [modules](#modules) your profile names, in a block between a
   `BEGIN claude-best-practices-and-workflow` and an `END` line, rewritten on every install; the
   rest of the file stays as you wrote it. A `CLAUDE.md` of your own is also backed up the first
   time, as `CLAUDE.md.bak-<date-time>`.
@@ -117,6 +120,33 @@ the profile loads, and restart Claude Code.
 Later, change any preference just by saying so in a chat (Claude offers to when you complain
 about or praise how it answered), or run `/best-practices:setup` again to review the profile.
 
+## Modules
+
+`global/method.md` is the method's core, and it always loads: project rules first, finding what
+exists before writing, code in English, commits, how to decide, privacy. Two optional parts add
+to it, each a file in `global/modules/`. Your profile's `Kit modules:` line names the ones to
+load (`/best-practices:setup` asks); without the line you get the core only.
+
+```
+- Kit modules: hub, models
+```
+
+- **hub** (about 500 tokens per session): Claude keeps each project's notes in your private
+  context hub (state, open items, what was found along the way), saves them before you switch
+  chat or computer, and a new chat continues from them. Useful only with a hub.
+- **models** (about 900 tokens per session, plus about 300 on each message): before long work
+  Claude checks that the model and effort fit the task and asks when they don't; at task
+  boundaries it suggests a cheaper or a stronger setup, hands searches, long reads and long
+  checks to the kit's Haiku agents, says when a long chat is worth clearing, and can end each
+  task with a model report. The note on each message is what makes the check work: the rule
+  alone was followed 0/7 times
+  ([measurements](plugins/best-practices/skills/token-economy/references/measurements.md),
+  "Pre-flight").
+
+After changing the line, run the installer again: it prints the modules it loaded. **Updating
+from v1.31.1 or earlier:** those versions loaded everything; a profile without the line now gets
+the core only, so add the line above to keep what you had.
+
 ## Plugin only: one line, partial
 
 With Claude Code 2.1.292 or later you can install just the plugin, without cloning:
@@ -126,15 +156,17 @@ claude plugin install best-practices --marketplace cazoni007/claude-best-practic
 ```
 
 That gives the skills, agents and hooks, but not the global instructions (your profile and the
-method: a plugin can't load always-on instructions), the status line or the effort-read rule.
-The full install above does all of it.
+method: a plugin can't load always-on instructions), the status line or the effort-read rule;
+and without the method's models module the hooks add no note to your messages. The full install
+above does all of it.
 
 ## What's inside
 
 | Piece | What it is | When Claude uses it |
 |---|---|---|
 | Your profile: `profile.md` in your private hub, or `global/profile.md` here (template: `global/profile.example.md`) | Who you are: name, accounts, reply language, git identities, region. Personal, so it never goes into this repo | **Always**, in every project (part of `~/.claude/CLAUDE.md`) |
-| `global/method.md` | How Claude works with you, the same for everyone: project rules first, code in English, commits, how to decide, privacy | **Always**, in every project (part of `~/.claude/CLAUDE.md`) |
+| `global/method.md` | The method's core, how Claude works with you, the same for everyone: project rules first, finding what exists, code in English, commits, how to decide, privacy | **Always**, in every project (part of `~/.claude/CLAUDE.md`) |
+| `global/modules/` | Optional parts of the method ([Modules](#modules)): `hub` (project notes in your private hub) and `models` (model and effort checks, the kit's agents, long chats) | **Always**, when your profile's `Kit modules:` line names them |
 | `plugins/best-practices/skills/implementation-discipline` | Find what exists before writing, reuse or extend before creating, minimal diffs, reuse map in plans, self-review, duplication check (jscpd) | Whenever implementing, planning, refactoring or reviewing code in an existing project, any stack |
 | `plugins/best-practices/skills/project-audit` | Audit an existing project with depth by risk: classify (ASVS level), inventory vs the kit's rules, requirements fit, audit by quality area, report with severity and `file:line` evidence, phased plan | When adopting, auditing or health-checking a codebase, or asking if it's secure or ready to launch |
 | `plugins/best-practices/skills/secure-development` | Build features securely by risk: a light threat model per feature (four questions, STRIDE), checklists by area (auth, permissions and multi-tenant data, input, money, webhooks, payments, uploads, personal data, logging, headers; shared with the audit), preventive tools (secret and dependency scanning, Dependabot, CI hardening) and what's free on private repos, new-project setup, leaked secrets | When adding login, roles, payments, webhooks, uploads, an endpoint or personal data, setting up a new repo or CI, or when a secret leaked |
@@ -145,7 +177,7 @@ The full install above does all of it.
 | `plugins/best-practices/skills/token-economy` | How usage works, task → model/effort table, habits that save, ways to switch model, reporting and control, how to measure | When choosing a model or effort, when limits run out, at a task boundary |
 | `plugins/best-practices/skills/project-context` | Where each project's context lives (project repo vs private hub), the claude.ai → Claude Code brief, recovering context on a new computer or chat | When a project has no context on this machine, when moving between chats or computers, when asked for a handoff |
 | `plugins/best-practices/skills/setup` | First-time setup: a short interview that writes your profile (in your private hub or on this computer), then the installer loads it; also reviews an existing profile | Only when you type `/best-practices:setup` |
-| `plugins/best-practices/hooks/` | At the start of each session, tells Claude what context the project has: repo files, local memories, its folder in the private hub and how many open items it lists; whether the optional model shortcuts are installed; and, when `ANTHROPIC_BASE_URL` sends requests outside anthropic.com (a gateway or proxy), to ask whether a project with client or personal data may use it. Next to each message, a short note to check the model and effort before long work; on Haiku, to ask before judgment work; and the chat's size in tokens, so `/clear` is suggested only when it pays | Always, in Claude Code (not shown as a message) |
+| `plugins/best-practices/hooks/` | At the start of each session, tells Claude what context the project has: repo files, local memories, its folder in the private hub and how many open items it lists; with the models module, whether the optional model shortcuts are installed; and, when `ANTHROPIC_BASE_URL` sends requests outside anthropic.com (a gateway or proxy), to ask whether a project with client or personal data may use it. With the models module, next to each message, a short note to check the model and effort before long work; on Haiku, to ask before judgment work; and the chat's size in tokens, so `/clear` is suggested only when it pays | Always, in Claude Code (not shown as a message) |
 | `plugins/best-practices/agents/scout.md` | A read-only helper on Haiku that finds existing code to reuse or extend and returns candidates with `file:line` | Claude calls it before implementing in a codebase; or ask "is there already something that does X?" |
 | `plugins/best-practices/agents/checker.md` | A helper on Haiku that runs the project's lint, tests and build and returns only the failures with `file:line` | Claude calls it when the checks' output is long (big suites, failing builds); or ask "verify everything passes" |
 | `plugins/best-practices/agents/reader.md` | A read-only helper on Haiku that reads long local material (PDFs, long docs, saved pages, transcripts) and returns a short answer with an exact quote and its place for each claim | Ask for it by name ("use the reader for these docs"): in tests Claude didn't call it on its own. It pays when there's a lot to read (several long documents, a long PDF) for a short answer, more so in a chat that goes on, since what it reads stays out of the chat; not for a short file. Web pages go to Claude Code's built-in `web-fetch` |
@@ -183,7 +215,8 @@ With the plugin-only install: `claude plugin marketplace update cazoni007-kit`, 
 `claude plugin update best-practices@cazoni007-kit`. Restart Claude Code after either.
 
 Don't edit `~/.claude/CLAUDE.md` directly: the next install overwrites it. Edit your profile
-(in your hub, or `global/profile.md`) and run the installer again.
+(in your hub, or `global/profile.md`) and run the installer again. Updating from v1.31.1 or
+earlier: see [Modules](#modules), or you get the core only.
 
 ## Uninstall
 
@@ -221,7 +254,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-claude-ai.ps1
 This creates `dist/` (not committed):
 - `dist/<skill>.zip`: upload in claude.ai → Customize → Skills.
 - `dist/personal-preferences.md`: paste it in claude.ai → Settings → Profile → personal
-  preferences (profile + method).
+  preferences (profile + method + the modules your profile names).
 
 macOS or Linux (no PowerShell), from the kit's folder, with Python 3:
 
@@ -231,7 +264,8 @@ mkdir -p dist
 ```
 
 Each zip holds the skill's folder at its root, as claude.ai expects. For the preferences, paste
-your `profile.md` (from your hub, if you have one) followed by `global/method.md`.
+your `profile.md` (from your hub, if you have one) followed by `global/method.md` and the files
+in `global/modules/` that your profile names.
 
 Skills enabled on claude.ai also sync into Claude Code (as `anthropic-skills:<name>`), which
 duplicates the plugin's copy and goes stale when the kit changes. **Turn them off on claude.ai
@@ -268,7 +302,7 @@ Add the marketplace in the project's `.claude/settings.json` so the plugin is av
 - Bump the version in `plugin.json` and `marketplace.json` with every change to the plugin:
   Claude Code runs a cached copy, and the installer refreshes it only when the version changes
   (to test an unreleased edit, `claude plugin uninstall` then run the installer).
-- Keep `global/method.md` short; put detail in a skill or its `references/`. Anything personal
+- Keep `global/method.md` and its modules short; put detail in a skill or its `references/`. Anything personal
   (names, accounts, emails, employers, region) goes in your profile, never in this repo: the
   method, the skills and `global/profile.example.md` stay generic.
 - **Cost against benefit.** Every addition (a method line, a skill description, hook text, a hub
@@ -290,7 +324,7 @@ Add the marketplace in the project's `.claude/settings.json` so the plugin is av
   20; 3/3 against 2/3 says nothing. Always-loaded text has the highest bar (Claude Code's memory
   docs: longer `CLAUDE.md` files "reduce adherence"; target under 200 lines): first look for a
   cut, or a skill that loads in time to hold it. `tests/sizes.test.mjs` holds `global/method.md`
-  to a ratchet (its size after the last cut: lower it when the method shrinks; raising it needs
+  and each module to a ratchet (its size after the last cut: lower it when the method shrinks; raising it needs
   the addition's cost and measured benefit in the same commit).
 - Each skill: `SKILL.md` at most 300 lines (`tests/sizes.test.mjs`), a `description` that says
   when to use it, details in `references/`, copyable files in `templates/`.
@@ -324,7 +358,8 @@ Add the marketplace in the project's `.claude/settings.json` so the plugin is av
   (proper names, a site's visible text).
 - Check before committing: `claude plugin validate .`, `claude plugin validate plugins/best-practices`
   and `node --test "tests/*.test.mjs"` (the hooks' tests and the sources, language, private-names,
-  frontmatter and size checks, the monthly check's helpers and release markers, plus a check that the hook still reads this computer's real
+  frontmatter and size checks, the monthly check's helpers and release markers, both installers
+  run in throwaway homes with a stand-in `claude`, plus a check that the hook still reads this computer's real
   transcripts, skipped where there are none; the quotes let Node expand the pattern in any shell).
   GitHub runs the same tests on every pull request and push to `main`
   (`.github/workflows/tests.yml`).
