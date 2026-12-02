@@ -1,0 +1,29 @@
+{
+  "description": "Tells Claude where this project's context lives (repo, local memory, private hub) and whether the optional model shortcuts are installed; reminds it of the pre-flight model and effort check and states the chat size next to each message",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/context-status.mjs"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/preflight-reminder.mjs"],
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

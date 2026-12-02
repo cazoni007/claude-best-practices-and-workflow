@@ -1,0 +1,5 @@
+# Same line endings as Prettier and .editorconfig (LF) on every OS
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

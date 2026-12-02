@@ -1,0 +1,4 @@
+dist/
+
+# Personal profile: lives in your private hub (profile.md); a local copy here is only a fallback
+global/profile.md
