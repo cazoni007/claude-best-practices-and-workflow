@@ -50,13 +50,17 @@ if ($profilePath) { Write-Host "  profile: $profilePath" } else { Write-Host '  
 # the script runs in the caller's PowerShell session.
 $bunInspect = $env:BUN_INSPECT
 $env:BUN_INSPECT = $null
+# Windows PowerShell 5.1 turns a native command's stderr line into a terminating error under 'Stop'
+# when it's redirected with 2>&1: relaxed for the two lookups whose output is only searched
+$ErrorActionPreference = 'Continue'
 $marketplaces = claude plugin marketplace list 2>&1 | Out-String
+$plugins = claude plugin list 2>&1 | Out-String
+$ErrorActionPreference = 'Stop'
 if ($marketplaces -match 'cazoni007-kit') {
   claude plugin marketplace update cazoni007-kit
 } else {
   claude plugin marketplace add $repo
 }
-$plugins = claude plugin list 2>&1 | Out-String
 if ($plugins -match 'best-practices') {
   claude plugin update best-practices@cazoni007-kit
 } else {

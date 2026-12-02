@@ -1,5 +1,7 @@
 # claude-best-practices-and-workflow
 
+[![Tests](https://github.com/cazoni007/claude-best-practices-and-workflow/actions/workflows/tests.yml/badge.svg)](https://github.com/cazoni007/claude-best-practices-and-workflow/actions/workflows/tests.yml)
+
 A working method for Claude Code that anyone can install: how Claude works with you (find what
 already exists before writing, small diffs, decisions backed by evidence you can debate, privacy
 rules), playbooks it loads only when their topic comes up (auditing a project, building features
@@ -7,6 +9,27 @@ securely, backend design, web project standards, UX/UI design, client websites, 
 well, keeping project context between chats), helper agents on a cheaper model, and a status
 line. You add a short personal profile (name, reply language, region, how you like things
 explained) and it loads in every session. A project's own rules always win over the kit's.
+
+## Before you install
+
+- **What it costs.** Measured on 2026-12-01 (first call on Haiku, two runs each, with and without
+  the kit): about 9,600 tokens at the start of every session with a short profile (the plugin about
+  5,500, the method and profile about 4,100), plus about 300 tokens added to each message you send
+  (about 580 once a chat gets long, when it also states the chat's size). Prompt caching makes the
+  repeated parts cheaper, but they still take up context.
+- **What it decides for you.** The installer owns `~/.claude/CLAUDE.md` (a `CLAUDE.md` it didn't
+  write is backed up once): put your own always-on lines in your profile, not in that file, or the
+  next install overwrites them. Claude commits and pushes your private notes repo (the hub) on its
+  own, and asks before any other push or anything that leaves your computer.
+- **The evidence behind it.** The rules on models and effort, the agents, the always-on reminders
+  and several method lines were tested with real runs, with and without the rule, written up in
+  [measurements](plugins/best-practices/skills/token-economy/references/measurements.md). The
+  samples are small (usually two or three runs per variant): read them as signals, not proof. Each
+  playbook lists its sources with the date they were checked, and a monthly check flags old dates
+  and dead links.
+- **Its history.** It was built privately from November 2026 (more than 30 versions) and published
+  from a single commit, so personal notes stay out of the history. Releases are tagged from
+  v1.30.5 on.
 
 ## What you need
 
@@ -23,6 +46,10 @@ Clone the repo wherever you keep code:
 git clone https://github.com/cazoni007/claude-best-practices-and-workflow.git
 cd claude-best-practices-and-workflow
 ```
+
+If the clone fails with an SSL certificate error on Windows (an antivirus or a company proxy that
+inspects secure connections), switch git to Windows' own certificate store with
+`git config --global http.sslBackend schannel` and try again.
 
 Then run the installer from that folder. Windows (PowerShell):
 
@@ -274,7 +301,8 @@ Add the marketplace in the project's `.claude/settings.json` so the plugin is av
   `watch` lines, dead links (404 or 410; sites that block automated requests aren't counted) in
   the tracked Markdown files, and newer releases of the tools marked `(release: ...)`. It opens
   one issue titled "Monthly kit check", puts each month's report in its body plus a one-line
-  comment (GitHub notifies on comments, not on edits), and closes it when nothing is left. Run it from the Actions
+  comment (GitHub notifies the repo's watchers on comments, not on edits: watch the repo to get
+  them), and closes it when nothing is left. Run it from the Actions
   tab (Run workflow), or locally: `node scripts/kit-check.mjs` prints the report (the releases need
   `gh` logged in), `--issue --dry-run` shows what it would do to the issue. In a public repository
   GitHub disables scheduled workflows after 60 days without activity

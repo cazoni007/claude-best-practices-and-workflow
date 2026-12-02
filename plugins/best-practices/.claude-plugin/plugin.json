@@ -1,6 +1,6 @@
 {
   "name": "best-practices",
-  "version": "1.30.4",
+  "version": "1.30.5",
   "description": "Implementation discipline, project audit, secure development, app architecture, web project standards, evidence-based UX/UI design, the client website workflow, token economy, project context, and Haiku agents for code search, checks, long local reads and planned multi-file changes",
   "author": {
     "name": "cazoni007"

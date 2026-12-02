@@ -85,3 +85,11 @@ test('a settings file that is not valid JSON is left untouched', () => {
   assert.equal(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8'), broken);
   assert.equal(existsSync(join(dir, '.claude', 'settings.json.bak-kit')), false);
 });
+
+test('a settings file saved with a BOM (Windows editors) is read, its settings kept', () => {
+  const dir = home('\uFEFF' + JSON.stringify({ model: 'opus' }));
+  run(dir);
+  const settings = read(dir);
+  assert.equal(settings.model, 'opus');
+  assert.deepEqual(settings.permissions.allow, RULES);
+});

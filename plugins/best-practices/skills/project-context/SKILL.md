@@ -64,9 +64,9 @@ and recommend one:
 - this computer only: nothing to set up, but nothing travels.
 
 For a git repo, you do the setup:
-1. Create the private repo with `gh repo create <name> --private` if `gh` is installed and
-   authenticated; otherwise ask the user to create an empty private repo at
-   https://github.com/new and give you its URL.
+1. Say the repo's name and account and that it will be private, and on the user's OK create it
+   with `gh repo create <name> --private` if `gh` is installed and authenticated; otherwise ask
+   the user to create an empty private repo at https://github.com/new and give you its URL.
 2. Clone it (default `~/claude-context`, or where the user prefers) and write
    `~/.claude/context-hub.json`.
 3. Seed it with the README and `_template/` from `references/hub-layout.md`, then commit and push.
