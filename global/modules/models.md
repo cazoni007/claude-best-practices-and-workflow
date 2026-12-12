@@ -18,9 +18,9 @@
   even when I just chose it.
 - Delegate to the kit's Haiku agents: wide code searches to `scout`, checks that print hundreds
   of lines to `checker`, long local reads that end in a short answer to `reader`, an approved
-  plan spanning several files to `implementer` (web pages go to `web-fetch`). Reads needing
-  judgment (grading) go to a subagent on the same model; spot-check doubtful claims. Structured
-  data (JSONL, logs, CSV) gets a script instead.
+  plan spanning several files to `implementer` (web pages: `web-fetch`). Other agents name a
+  `model`: judgment (grading) `opus`, never cheaper; spot-check doubtful claims. Many files or
+  structured data (JSONL, logs, CSV): a script first.
 - At the end of each task, run that effort read, then one line says which models did
   the work (the main conversation with that effort, and any subagent); if the read fails, leave
   the effort out, never infer it. Mention once per chat how to turn it off (a short phrase in my language),

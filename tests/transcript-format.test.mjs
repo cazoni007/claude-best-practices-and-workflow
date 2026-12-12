@@ -129,6 +129,64 @@ test('a real Claude Code notice (<synthetic>) does not replace the size', (t) =>
   t.skip('no Claude Code notice in any transcript on this computer');
 });
 
+// The agent guard (hooks/agent-guard.mjs) reads a SendMessage recipient's model from
+// <session>/subagents/agent-<id>.jsonl, next to <session>.jsonl: the last assistant
+// `message.model` that isn't `<synthetic>`. Same idea: copy only that field, by name, and run it.
+const guard = join(dirname(hook), 'agent-guard.mjs');
+function recentAgentTranscripts(limit = RECENT) {
+  if (!existsSync(projects)) return [];
+  const files = [];
+  for (const dir of readdirSync(projects, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    for (const session of readdirSync(join(projects, dir.name), { withFileTypes: true })) {
+      const agents = join(projects, dir.name, session.name, 'subagents');
+      if (!session.isDirectory() || !existsSync(agents)) continue;
+      for (const name of readdirSync(agents)) {
+        if (!/^agent-.+\.jsonl$/.test(name)) continue;
+        const file = join(agents, name);
+        const { mtimeMs, size } = statSync(file);
+        if (size > 0 && size <= MAX_BYTES) files.push({ file, mtimeMs, session: join(projects, dir.name, `${session.name}.jsonl`) });
+      }
+    }
+  }
+  return files.sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, limit);
+}
+
+test("the agent guard still reads a real subagent's model", (t) => {
+  const agents = recentAgentTranscripts();
+  if (agents.length === 0) return t.skip('no subagent transcripts on this computer');
+  // Prefer an agent that ran on Opus (the case that asks); any real one checks the field
+  let found = null;
+  for (const agent of agents) {
+    const lines = readFileSync(agent.file, 'utf8').split('\n');
+    const entry = lines
+      .map((line) => (line.includes('"assistant"') ? parse(line) : null))
+      .filter((e) => e?.type === 'assistant' && Number(e.message?.usage?.output_tokens) > 0 && e.message?.model !== '<synthetic>')
+      .at(-1);
+    if (!entry) continue;
+    found = { agent, entry };
+    if (/opus/.test(String(entry.message?.model))) break;
+  }
+  assert.ok(found, `no assistant reply in the ${agents.length} newest subagent transcripts: did Claude Code change their format?`);
+  const model = found.entry.message.model;
+  assert.ok(typeof model === 'string' && /claude|opus|sonnet|haiku/.test(model), `a subagent reply has no model in message.model (got ${model}): did Claude Code rename it?`);
+  assert.ok(existsSync(found.agent.session), `${found.agent.file} is not next to its session's transcript: did Claude Code move the subagents folder?`);
+  const session = join(mkdtempSync(join(tmpdir(), 'transcript-guard-')), 'session.jsonl');
+  writeFileSync(session, '');
+  mkdirSync(join(session.replace(/\.jsonl$/, ''), 'subagents'), { recursive: true });
+  const copy = { type: found.entry.type, isSidechain: found.entry.isSidechain, message: { model } };
+  writeFileSync(join(session.replace(/\.jsonl$/, ''), 'subagents', 'agent-areal1.jsonl'), JSON.stringify(copy) + '\n');
+  const env = { ...process.env, HOME: modelsHome, USERPROFILE: modelsHome };
+  delete env.BEST_PRACTICES_AGENT_GUARD;
+  const input = JSON.stringify({ tool_name: 'SendMessage', tool_input: { to: 'areal1', message: 'go' }, transcript_path: session });
+  const out = spawnSync('node', [guard], { input, encoding: 'utf8', env }).stdout;
+  if (/opus|fable/.test(model)) {
+    assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'ask', `the guard let a message to a real ${model} agent through`);
+  } else {
+    assert.equal(out, '', `the guard stopped a message to a real ${model} agent`);
+  }
+});
+
 test('the hook still finds a real compaction', (t) => {
   if (none) return t.skip(none);
   // Compactions are rarer than replies, and short test runs can fill the newest transcripts

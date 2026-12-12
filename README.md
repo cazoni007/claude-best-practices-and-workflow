@@ -18,7 +18,9 @@ explained) and it loads in every session. A project's own rules always win over 
   [modules](#modules) add about 1,400 (hub about 500, models about 900), and models also adds
   about 300 tokens to each message you send (about 580 once a chat gets long, when it also states
   the chat's size): about 9,600 in all with both. Prompt caching makes the repeated parts cheaper,
-  but they still take up context.
+  but they still take up context. The agent guard (below) costs nothing until it stops a call
+  (then about 260 tokens of reasons for Claude); the line on a big project `CLAUDE.md` about 110
+  per message while the file stays over 200 lines (character counts, not measured runs).
 - **What it decides for you, and how to change it.** The installer keeps its part of
   `~/.claude/CLAUDE.md` between two marked lines and leaves the rest of the file as you wrote it.
   If you keep your notes in a private hub, `/best-practices:setup` asks whether Claude may commit
@@ -26,6 +28,15 @@ explained) and it loads in every session. A project's own rules always win over 
   for your OK. The note added to each message comes only with the models module; leave the module
   out, or turn the note off with `"env": { "BEST_PRACTICES_REMINDER": "off" }` in
   `~/.claude/settings.json` (the pre-flight check and the chat-size line go with it).
+- **The agent guard, on for every install.** A subagent launched with no model quietly runs on
+  your main model and effort (on a subscription, usually Opus), and in one real session five of
+  them used a 5-hour plan limit in about 12 minutes. A hook now denies such a launch and tells
+  Claude to name a model (a kit agent or Haiku for mechanical work; Opus, or the main chat, for
+  judgment), and asks you before an Opus agent, a fork (a copy of the whole chat) or a message
+  that resumes an Opus agent. It prints nothing when a call passes. Turn it off with
+  `"env": { "BEST_PRACTICES_AGENT_GUARD": "off" }`. With every install, a project `CLAUDE.md` over
+  200 lines also gets a line next to your messages asking Claude to tell you once and offer to move
+  the detail (`BEST_PRACTICES_REMINDER` off silences it).
 - **The evidence behind it.** The rules on models and effort, the agents, the always-on reminders
   and several method lines were tested with real runs, with and without the rule, written up in
   [measurements](plugins/best-practices/skills/token-economy/references/measurements.md). The
@@ -177,7 +188,7 @@ above does all of it.
 | `plugins/best-practices/skills/token-economy` | How usage works, task → model/effort table, habits that save, ways to switch model, reporting and control, how to measure | When choosing a model or effort, when limits run out, at a task boundary |
 | `plugins/best-practices/skills/project-context` | Where each project's context lives (project repo vs private hub), the claude.ai → Claude Code brief, recovering context on a new computer or chat | When a project has no context on this machine, when moving between chats or computers, when asked for a handoff |
 | `plugins/best-practices/skills/setup` | First-time setup: a short interview that writes your profile (in your private hub or on this computer), then the installer loads it; also reviews an existing profile | Only when you type `/best-practices:setup` |
-| `plugins/best-practices/hooks/` | At the start of each session, tells Claude what context the project has: repo files, local memories, its folder in the private hub and how many open items it lists; with the models module, whether the optional model shortcuts are installed; and, when `ANTHROPIC_BASE_URL` sends requests outside anthropic.com (a gateway or proxy), to ask whether a project with client or personal data may use it. With the models module, next to each message, a short note to check the model and effort before long work; on Haiku, to ask before judgment work; and the chat's size in tokens, so `/clear` is suggested only when it pays | Always, in Claude Code (not shown as a message) |
+| `plugins/best-practices/hooks/` | At the start of each session, tells Claude what context the project has: repo files, local memories, its folder in the private hub and how many open items it lists; with the models module, whether the optional model shortcuts are installed; and, when `ANTHROPIC_BASE_URL` sends requests outside anthropic.com (a gateway or proxy), to ask whether a project with client or personal data may use it. With the models module, next to each message, a short note to check the model and effort before long work; on Haiku, to ask before judgment work; and the chat's size in tokens, so `/clear` is suggested only when it pays. With every install: before a subagent is launched or messaged, the agent guard denies one that would run on the main model with no `model` named and asks you before an Opus one or a fork; and next to each message, a line when the project's `CLAUDE.md` is over 200 lines | Always, in Claude Code (not shown as a message; the guard's question to you is) |
 | `plugins/best-practices/agents/scout.md` | A read-only helper on Haiku that finds existing code to reuse or extend and returns candidates with `file:line` | Claude calls it before implementing in a codebase; or ask "is there already something that does X?" |
 | `plugins/best-practices/agents/checker.md` | A helper on Haiku that runs the project's lint, tests and build and returns only the failures with `file:line` | Claude calls it when the checks' output is long (big suites, failing builds); or ask "verify everything passes" |
 | `plugins/best-practices/agents/reader.md` | A read-only helper on Haiku that reads long local material (PDFs, long docs, saved pages, transcripts) and returns a short answer with an exact quote and its place for each claim | Ask for it by name ("use the reader for these docs"): in tests Claude didn't call it on its own. It pays when there's a lot to read (several long documents, a long PDF) for a short answer, more so in a chat that goes on, since what it reads stays out of the chat; not for a short file. Web pages go to Claude Code's built-in `web-fetch` |
@@ -359,8 +370,8 @@ Add the marketplace in the project's `.claude/settings.json` so the plugin is av
 - Check before committing: `claude plugin validate .`, `claude plugin validate plugins/best-practices`
   and `node --test "tests/*.test.mjs"` (the hooks' tests and the sources, language, private-names,
   frontmatter and size checks, the monthly check's helpers and release markers, both installers
-  run in throwaway homes with a stand-in `claude`, plus a check that the hook still reads this computer's real
-  transcripts, skipped where there are none; the quotes let Node expand the pattern in any shell).
+  run in throwaway homes with a stand-in `claude`, plus a check that the hooks still read this computer's real
+  transcripts and subagent transcripts, skipped where there are none; the quotes let Node expand the pattern in any shell).
   GitHub runs the same tests on every pull request and push to `main`
   (`.github/workflows/tests.yml`).
   The frontmatter check exists because a `: ` inside an unquoted description parses with LF but

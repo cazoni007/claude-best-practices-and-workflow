@@ -52,8 +52,8 @@ grading. A setting counts as fit only if it passed 3/3. Results and limits:
   may favor the strong model; in a long context Haiku was the first to slip (T11). When in
   doubt on anything hard to undo, stay on Opus high or above. **A cheap answer that needs a
   redo is not cheap.**
-- The table is about the main conversation. Work delegated to a subagent runs on that agent's
-  own model.
+- The table is about the main conversation. A subagent with a fixed model runs on it; a generic
+  one copies the main model and effort, so the kit's guard hook stops it until a `model` is named.
 
 ## Suggesting a switch (the method's models module asks for it)
 
@@ -235,7 +235,7 @@ The user should always know what ran on which model, and be able to take over.
   | `_` or `+` at the start of a message (if the mods are installed) | That message on Haiku, or at max effort |
   | `/model`, `/effort` | The main conversation switches |
   | "Run the checker on Sonnet", "do this search with Opus" | Pass that `model` (and `effort`, if named) to that one subagent call |
-  | Sets `CLAUDE_CODE_SUBAGENT_MODEL` | Default model for subagents that don't fix their own |
+  | Sets `CLAUDE_CODE_SUBAGENT_MODEL` | Default model for subagents that don't fix their own; not `Explore` or `Plan` unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (which also beats each agent's own and the call's `model`); never forks |
   | Nothing | Agents use their fixed model; Claude suggests switches for the main conversation |
 
 ## Where to see the real numbers
@@ -262,7 +262,7 @@ What each part of the kit's status line means, and how to show an example of it:
 | `/model` | The model, **saved as the default for new sessions** | In the picker, `s` switches only this session; the arrows adjust effort |
 | `/effort low…max` or `auto` | Effort for this session | `status` prints the current level |
 | `/model opusplan` | Opus in plan mode, Sonnet when executing | Fits plan → approval → implement |
-| A subagent with a fixed `model` | Automatic, inside Claude | The kit's `scout` (Haiku: finds existing code to reuse, read-only), `checker` (Haiku: runs lint, tests and build, returns only the failures) and `reader` (Haiku: long local docs, PDFs, transcripts → a short answer with quotes) and `implementer` (Haiku: writes an approved plan's code across several files and runs the checks); Claude Code's built-in `web-fetch` reads web pages on Haiku. The built-in `Explore` is **not** cheaper: it runs on the main conversation's model (on a subscription, Opus). It keeps search output out of the chat, but doesn't lower the model |
+| A subagent with a fixed `model` | Automatic, inside Claude | The kit's `scout` (Haiku: finds existing code to reuse, read-only), `checker` (Haiku: runs lint, tests and build, returns only the failures) and `reader` (Haiku: long local docs, PDFs, transcripts → a short answer with quotes) and `implementer` (Haiku: writes an approved plan's code across several files and runs the checks); Claude Code's built-in `web-fetch` reads web pages on Haiku. The built-in `general-purpose`, `Explore` and `Plan`, and forks, are **not** cheaper: they run on the main conversation's model and effort (on a subscription, Opus). They keep output out of the chat, but don't lower the model; the kit's guard hook denies them until a `model` is named (a fork asks you) |
 
 - **Subagents start cold** and re-read what they need, so they only pay off for broad work that
   ends in a short answer (a wide search, a long log), not for a one-file question or short,
@@ -271,10 +271,10 @@ What each part of the kit's status line means, and how to show an example of it:
   session cost the same delegated or not. Delegate checks when one run prints hundreds of lines
   (a long build log, many failures) or the chat will go on for many more turns.
 - **Heavy reads that end in a short answer** go to a subagent too: long local docs, PDFs and
-  transcripts to the `reader`, web pages to `web-fetch`, grading many answers to a subagent on
-  the same model (it needs judgment). Spot-check doubtful claims. Structured data (JSONL, logs,
-  CSV) gets a script that prints the summary, which beats both. Source: Claude Code docs,
-  "delegate verbose operations to subagents" (a fresh subagent lacks the chat's context).
+  transcripts to the `reader`, web pages to `web-fetch`, grading to an agent passed `model: opus`
+  (judgment; the user confirms), never a cheaper one; spot-check doubtful claims. Many files,
+  archives or structured data (JSONL, logs, CSV) get a script that writes a compact summary first,
+  which beats both. Source: Claude Code docs, "delegate verbose operations to subagents".
   Measured (5b.2): the `reader` matched inline quality, cost ~12% less and left ~9K fewer tokens
   in the chat, but Claude never used it unasked (0/6): the harness default "don't spawn agents
   unless the user asks" wins, so ask for it by name (`references/measurements.md`, "5b.2").

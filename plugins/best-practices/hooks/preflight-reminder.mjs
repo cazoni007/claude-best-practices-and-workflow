@@ -22,11 +22,16 @@
 // limit, and may when a chat over ~200K sits idle until just before the 1-hour cache expires
 // (setting `idleCompaction`).
 // Never fails the message: any problem drops the size line, never the note.
+// One more line, for every install (not only the models module): a project CLAUDE.md over the
+// memory docs' target ("under 200 lines per CLAUDE.md file") loads with every message and into
+// every subagent. In a real session a ~136 KB one was ~35K tokens in each of five agents
+// (measurements, "Subagent cost guard"). A session-start line about the hub drew 0 mentions in 4
+// sessions there, while a per-message note did act (pre-flight 0/7 rule only, 7/7 with the note).
 // Try it: node plugins/best-practices/hooks/preflight-reminder.mjs < input.json
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const NOTE = [
   "Pre-flight (method, Models and effort): your model is the one your system prompt names now; your effort is `node -p process.env.CLAUDE_EFFORT`, run alone, not chained.",
@@ -213,7 +218,8 @@ function readInput() {
 }
 
 // The note serves the models module's rules (method, Models and effort). Phase 6a: a plugin-only
-// install or a core-only profile gets nothing, so the module's marker in ~/.claude/CLAUDE.md decides.
+// install or a core-only profile gets no note (only the CLAUDE.md line, when due), so the module's
+// marker in ~/.claude/CLAUDE.md decides.
 const MODELS_MARKER = '<!-- best-practices module: models -->';
 function modelsModuleInstalled() {
   try {
@@ -223,23 +229,62 @@ function modelsModuleInstalled() {
   }
 }
 
+// The project's own CLAUDE.md files (not the parent folders' or ~/.claude's, which the user keeps
+// on purpose), when one is over the memory docs' target
+const CLAUDE_MD_LINES = 200;
+const PROJECT_CLAUDE_MD = ['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'];
+function bigClaudeMdLine(cwd) {
+  const big = [];
+  for (const name of PROJECT_CLAUDE_MD) {
+    const file = join(cwd, name);
+    if (resolve(file) === resolve(homedir(), '.claude', 'CLAUDE.md')) continue; // Claude opened in the home folder
+    try {
+      const lines = readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trimEnd().split('\n').length;
+      if (lines > CLAUDE_MD_LINES) big.push(`\`${name}\` has ${lines} lines`);
+    } catch {
+      // missing or unreadable: nothing to say
+    }
+  }
+  if (big.length === 0) return null;
+  const where = existsSync(join(homedir(), '.claude', 'context-hub.json'))
+    ? "to the user's private hub (project-context skill), leaving short pointers"
+    : 'into files it links to (plain links, read when needed; `@` imports load anyway)';
+  return `Project CLAUDE.md: ${big.join(', ')}, over the memory docs' target of under 200 lines; it loads with every message and into every subagent. Tell the user in this reply and offer to move the detail ${where}. Once told in this chat, skip it.`;
+}
+
 // Turned off by the user: `"env": { "BEST_PRACTICES_REMINDER": "off" }` in ~/.claude/settings.json
 // (settings env reaches hooks). Then nothing is added to their messages.
 if (process.env.BEST_PRACTICES_REMINDER === 'off') process.exit(0);
-if (!modelsModuleInstalled()) process.exit(0);
 
-const lines = [...NOTE];
+let input = {};
 try {
-  const text = readFileSync(readInput().transcript_path, 'utf8');
-  const reply = lastReply(text);
-  const size = reply && sizeLine(reply, text);
-  if (size) lines.push(size);
+  input = readInput();
 } catch {
-  // No size line: missing or bad input, no transcript
+  // Bad input: the note goes out without the lines that need it
+}
+let claudeMd = null;
+try {
+  claudeMd = bigClaudeMdLine(input.cwd || process.cwd());
+} catch {
+  // No CLAUDE.md line
 }
 
+const lines = [];
+if (modelsModuleInstalled()) {
+  lines.push(...NOTE);
+  try {
+    const text = readFileSync(input.transcript_path, 'utf8');
+    const reply = lastReply(text);
+    const size = reply && sizeLine(reply, text);
+    if (size) lines.push(size);
+  } catch {
+    // No size line: missing or bad input, no transcript
+  }
+}
+if (claudeMd) lines.push(claudeMd);
+
 try {
-  console.log(lines.join('\n'));
+  if (lines.length > 0) console.log(lines.join('\n'));
 } catch {
   // Never break the message
 }

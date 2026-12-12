@@ -34,6 +34,9 @@ import { fileURLToPath } from 'node:url';
 // 6a (2026-12-02): the method split into a core (global/method.md, 6,692) and two optional modules
 // loaded by the profile's "Kit modules" line (hub 1,584, models 2,595): text moved, no rule added
 // or cut; the two markers and one heading added, 10,871 in all against 10,749.
+// v1.33.0 (2026-12-12): models 2,595 -> 2,600, within its limit: the delegation line now has other
+// agents name a `model` (grading `opus`, never cheaper) and many files go to a script first; the
+// agent guard hook enforces it (measurements, "Subagent cost guard").
 const METHOD_MAX_CHARS = 6_700;
 const MODULE_MAX_CHARS = { hub: 1_600, models: 2_600 };
 const RATCHET_SLACK = 300; // further under than this: lower the limit in tests/sizes.test.mjs

@@ -1,6 +1,19 @@
 {
-  "description": "Tells Claude where this project's context lives (repo, local memory, private hub) and whether the optional model shortcuts are installed; reminds it of the pre-flight model and effort check and states the chat size next to each message",
+  "description": "Tells Claude where this project's context lives (repo, local memory, private hub) and whether the optional model shortcuts are installed; reminds it of the pre-flight model and effort check and states the chat size next to each message; stops subagents that would silently run on the main model and asks before an Opus one",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/agent-guard.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

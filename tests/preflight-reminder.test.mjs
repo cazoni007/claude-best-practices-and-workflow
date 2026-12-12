@@ -281,6 +281,67 @@ test('with no CLAUDE.md at all the hook adds nothing', () => {
   assert.equal(none.out, '');
 });
 
+// v1.33.0: a project CLAUDE.md over the memory docs' target (under 200 lines) loads with every
+// message and into every subagent; in a real session a ~136 KB one loaded into five agents
+// (measurements, "Subagent cost guard"). The line comes with every install, not only the module.
+function projectWith(files) {
+  const folder = mkdtempSync(join(tmpdir(), 'preflight-project-'));
+  for (const [name, lines] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), Array.from({ length: lines }, (_, i) => `- rule ${i}`).join('\r\n') + '\r\n');
+  }
+  return folder;
+}
+const inProject = (cwd, homeDir = modelsHome, env = {}) =>
+  run(JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit', cwd }), homeDir, env).out;
+
+test('a project CLAUDE.md over 200 lines gets one line: the file, its lines, why, and what to offer', () => {
+  const out = inProject(projectWith({ 'CLAUDE.md': 300 }));
+  const line = out.trim().split('\n').find((l) => /Project CLAUDE\.md/.test(l));
+  assert.ok(line, 'no CLAUDE.md line');
+  assert.match(line, /`CLAUDE\.md` has 300 lines, over the memory docs' target of under 200 lines; it loads with every message and into every subagent/);
+  assert.match(line, /Tell the user in this reply and offer to move the detail/);
+  assert.match(line, /Once told in this chat, skip it/);
+  assert.match(out, /^Pre-flight/, 'the note stays first');
+});
+
+test('200 lines or fewer, or no CLAUDE.md, adds no line', () => {
+  for (const files of [{ 'CLAUDE.md': 200 }, { 'CLAUDE.md': 12 }, {}]) {
+    assert.doesNotMatch(inProject(projectWith(files)), /Project CLAUDE\.md/);
+  }
+});
+
+test('.claude/CLAUDE.md and CLAUDE.local.md count; a parent folder or the home CLAUDE.md does not', () => {
+  const out = inProject(projectWith({ '.claude/CLAUDE.md': 250, 'CLAUDE.local.md': 220, 'CLAUDE.md': 50 }));
+  assert.match(out, /`\.claude\/CLAUDE\.md` has 250 lines, `CLAUDE\.local\.md` has 220 lines, over/);
+  const parent = projectWith({ 'CLAUDE.md': 400 });
+  mkdirSync(join(parent, 'app'));
+  assert.doesNotMatch(inProject(join(parent, 'app')), /Project CLAUDE\.md/);
+  const bigHome = makeHome(`${MODELS_MARKER}\n` + '- a line\n'.repeat(400));
+  assert.doesNotMatch(inProject(bigHome, bigHome), /Project CLAUDE\.md/, 'Claude opened in the home folder');
+});
+
+test('without the models module the CLAUDE.md line still comes, alone', () => {
+  const out = inProject(projectWith({ 'CLAUDE.md': 300 }), makeHome('# My rules\n'));
+  assert.match(out, /^Project CLAUDE\.md: `CLAUDE\.md` has 300 lines/);
+  assert.doesNotMatch(out, /Pre-flight/);
+  assert.equal(out.trim().split('\n').length, 1);
+});
+
+test('BEST_PRACTICES_REMINDER=off silences the CLAUDE.md line too', () => {
+  assert.equal(inProject(projectWith({ 'CLAUDE.md': 300 }), modelsHome, { BEST_PRACTICES_REMINDER: 'off' }), '');
+});
+
+test('with a private hub it offers the hub; without one, linked files read when needed', () => {
+  const hubHome = makeHome(`${MODELS_MARKER}\n`);
+  writeFileSync(join(hubHome, '.claude', 'context-hub.json'), JSON.stringify({ path: 'E:/hub' }));
+  const big = projectWith({ 'CLAUDE.md': 300 });
+  assert.match(inProject(big, hubHome), /move the detail to the user's private hub \(project-context skill\), leaving short pointers/);
+  const plain = inProject(big);
+  assert.match(plain, /move the detail into files it links to \(plain links, read when needed; `@` imports load anyway\)/);
+  assert.doesNotMatch(plain, /private hub/);
+});
+
 test('the off setting adds nothing even with the models marker present', () => {
   const input = JSON.stringify({ prompt: 'hola', hook_event_name: 'UserPromptSubmit' });
   const off = run(input, modelsHome, { BEST_PRACTICES_REMINDER: 'off' });

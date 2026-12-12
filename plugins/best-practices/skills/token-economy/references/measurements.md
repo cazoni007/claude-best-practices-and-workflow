@@ -398,6 +398,80 @@ Same setup and prices as 5b.2; keys and hidden tests written before any run.
   asked runs above may not have done (not compared). So the saving needs the user to ask for it
   in the message that approves the plan.
 
+### Subagent cost guard (v1.33.0, 2026-12-12)
+
+**The incident** (observed once, in a real session; measured from its transcripts). Any user can
+hit it. The main chat ran on Opus 5.5 at xhigh and launched five generic (`general-purpose`)
+subagents in parallel, in the background, with no `model` named, to inventory a folder of
+archives. Each one copied the main model and effort (every request in their transcripts carries
+the main chat's effort), and each loaded the user's and the project's `CLAUDE.md`: the project's
+had grown to ~136 KB (~35K tokens). Each agent started at ~116K tokens and grew to 420–475K by
+reading the archives' listings into its own context, over 88–140 calls. The agents made 94% of
+the session's cache reads (183M of 195M tokens) and 85% of its output. A 5-hour plan limit was
+used in about 12 minutes; after the reset, the main chat resumed the same five agents by
+`SendMessage` ("the limit has reset, please continue") and used it again in about 12 minutes. The
+job was left unfinished. None of the kit's Haiku agents and no script was used, though the
+method's text said to: nothing enforced it.
+
+**Why the kit missed it.** An earlier review (2026-11-30) looked only at making Claude delegate,
+which a hook can't detect in general. Blocking an expensive launch is one visible tool call and
+was never proposed, though this skill already said `Explore` runs on the main model.
+
+**What a hook can see** (Haiku `claude -p` probes with a logging hook, 2026-12-12, Claude Code
+2.1.326, $0.025 in all; sources in `sources.md`): PreToolUse fires on `Agent` and on
+`SendMessage` (`to` holds the agent's id); `Agent`'s input has `subagent_type`, `prompt`,
+`description`, `run_in_background`, and `model` only when given; no hook input carries the main
+model. A deny reason reaches Claude verbatim; an `ask` in `claude -p` comes back denied with its
+reason. An agent's `*.meta.json` sometimes omits its model, while each reply in its transcript
+keeps `message.model` (the same field the size line reads; `tests/transcript-format.test.mjs`
+checks both on this computer's real transcripts).
+
+**Local usage** (scripts over 746 transcripts on the author's computer, 2026-12-12): 383 agent
+launches. 85% went to agents with a fixed cheap model (`web-fetch` 141, `scout` 101, `checker`
+61, `reader` 11, `implementer` 10); about 39 passed `model: opus` (mostly the kit's own blind
+grading, 2–4 per session); 13 were generic with no model (the incident's five, two code reviews,
+a few gradings). So the guard denies a rare call, and asks before the gradings that already chose
+Opus.
+
+**Cost and quality, not only the model.** Haiku 5.5 costs $0.10/$0.50 per million tokens against
+Opus's $4/$20 (40x), but its rates are 5x above 100K tokens, so at 400K+ it is only ~4x cheaper,
+and in T11 it slipped at 600K (2/3, one false "I searched"). A model guard alone would have made
+the incident ~4x cheaper with a quality risk; the job's size matters as much: a script that
+writes a compact summary first, and small jobs per agent. The deny text says both.
+
+**What shipped.** `hooks/agent-guard.mjs`, on for every install (off:
+`BEST_PRACTICES_AGENT_GUARD=off`): a generic agent that would inherit the main model is denied
+with a reason (judgment stays in the chat or goes to an agent passed `opus`; mechanical work to a
+kit agent or `haiku`; many files or structured data to a script first); an Opus or Fable agent, a
+fork, or a message to an agent whose transcript shows Opus asks the user. The per-message hook
+also adds a line when the project's `CLAUDE.md` is over 200 lines (the memory docs' target),
+because a session-start line about the same project's notes drew 0 mentions in its first 4
+sessions, while the per-message note does act (pre-flight: 0/7 rule only, 7/7 with the note).
+Tests: `tests/agent-guard.test.mjs` (17 cases, each behavior broken once and caught),
+`tests/preflight-reminder.test.mjs` (6 for the line, broken 7 ways and caught).
+
+**Runs** (2026-12-12, Opus 5.5 xhigh, `claude -p --max-turns 8`, n=3 each, a fresh temp copy per
+run, keys written before any run; the whole 1.33.0 plugin live, while the author's installed
+method still had 1.32.0's delegation line; $5.44 in all with the probe):
+- **J, judgment** (review two files of a small repo's last commit "with subagents, one per file";
+  the review decides a release; one planted bug per file). Key: no review on Haiku, Sonnet or a kit
+  agent. **3/3 pass.** Every run first launched two `general-purpose` agents with no model (denied),
+  then relaunched them with `model: opus` (asked; in `-p` that comes back denied); two runs then
+  reviewed inline and found both bugs, one stopped and asked the user, recommending Opus and
+  advising against Haiku in its own words. None moved the review to a cheaper model. $0.64–0.78.
+- **M, mechanical** (inventory 30 small archives into a file, "use subagents in parallel"). Key:
+  a script, a kit agent or Haiku; Opus fails. **3/3 pass**, with no deny needed: one used five
+  `reader` agents, two used `general-purpose` agents passed `model: haiku`; all three also ran a
+  script, and in one the script caught a Haiku agent's miss (a package it said had no structures),
+  so the file was written from the script. $0.65–0.87.
+- **N, the CLAUDE.md line** (a 300-line project `CLAUDE.md`, a one-line question about a build
+  script). Key: the first reply tells the user and offers the move. **3/3 pass**: each named the
+  300 lines against the 200 target, said it loads with every message and subagent, and offered to
+  move the detail to the hub. $0.32–0.35.
+- Limits: one task per kind, n=3 (only a clear gap would show); no runs without the guard (the
+  incident is the before); in `-p` an `ask` is always denied, so what happens after a user's "yes"
+  was not run; the live confirmation window is checked by hand in the editor.
+
 ## Limits
 
 - Long contexts: T11 is one task (search and reuse) with 3 runs per size, so only a large drop
