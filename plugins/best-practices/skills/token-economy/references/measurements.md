@@ -470,7 +470,12 @@ method still had 1.32.0's delegation line; $5.44 in all with the probe):
   move the detail to the hub. $0.32–0.35.
 - Limits: one task per kind, n=3 (only a clear gap would show); no runs without the guard (the
   incident is the before); in `-p` an `ask` is always denied, so what happens after a user's "yes"
-  was not run; the live confirmation window is checked by hand in the editor.
+  was not run.
+- **Live check** (by hand, 2026-12-12, the Claude desktop app's Code tab, Opus 5.5, auto mode on):
+  asked for a `general-purpose` agent with `model: opus`, the app showed its confirmation window
+  even in auto mode: the hook's reason verbatim (in English; its first line names the agent, the
+  model and the ~40x price, the rest scrolls), the call's prompt, type and model, and Deny / Allow
+  once. Denied, the agent didn't run. The VS Code extension wasn't checked.
 
 ## Limits
 
